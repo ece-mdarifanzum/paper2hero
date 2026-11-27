@@ -461,10 +461,12 @@ export default function HomePage() {
           <ComparisonMatrix
             papers={savedPapers}
             language={language}
+            aiConfig={aiConfig}
             onChangeLanguage={handleChangeLanguage}
             onOpenPaper={handleOpenPaper}
             onDeletePaper={handleDeletePaper}
             onTryDemo={handleTryDemo}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         )}
 

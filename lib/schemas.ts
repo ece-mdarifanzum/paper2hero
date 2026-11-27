@@ -135,8 +135,23 @@ export const CodeMappingResponseSchema = z.object({
   mappings: z.array(CodeMappingItemSchema).min(1),
 });
 
+export const RelatedWorkThemeSchema = z.object({
+  theme: z.string(),
+  paperCiteKeys: z.array(z.string()).min(1),
+  comparisonSummary: z.string(),
+});
+
+export const RelatedWorkDraftSchema = z.object({
+  latexDraft: z.string(),
+  banglaWalkthrough: z.string(),
+  synthesisThemes: z.array(RelatedWorkThemeSchema).min(1),
+  suggestedGapTransition: z.string(),
+});
+
 export type CodeMappingItem = z.infer<typeof CodeMappingItemSchema>;
 export type CodeMappingResponse = z.infer<typeof CodeMappingResponseSchema>;
+export type RelatedWorkTheme = z.infer<typeof RelatedWorkThemeSchema>;
+export type RelatedWorkDraft = z.infer<typeof RelatedWorkDraftSchema>;
 
 export type LanguageMode = "bn" | "en";
 

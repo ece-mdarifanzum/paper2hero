@@ -179,6 +179,11 @@ export function getPaperBibtex(paper: SavedPaper): string {
   });
 }
 
+export function extractBibtexCiteKey(bibtex: string): string {
+  const match = bibtex.match(/^@\w+\s*\{\s*([^,\s]+)\s*,/m);
+  return match?.[1]?.trim() || "ref2025";
+}
+
 export function generateAllBibtex(papers: SavedPaper[]): string {
   return papers.map(getPaperBibtex).join("\n\n");
 }

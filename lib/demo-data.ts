@@ -1,6 +1,7 @@
 import {
   CodeMappingResponse,
   LanguageMode,
+  RelatedWorkDraft,
   SavedPaper,
 } from "./schemas";
 
@@ -506,4 +507,21 @@ export const DEMO_PAPER: SavedPaper = {
         "Fails to capture multi-day APT chains due to short 5s windows, adds edge latency, and lacks cross-modal adversarial conflict defense.",
     },
   },
+};
+
+export const DEMO_RELATED_WORK: RelatedWorkDraft = {
+  latexDraft: `\\section{Related Work}
+Recent advances in multimodal intrusion detection combine heterogeneous network flows with host-level telemetry to improve cyber-attack robustness. Rahman et al.~\\cite{rahman2025uncertainty} introduced Uncertainty-Aware Multimodal Temporal Fusion (UMTF), which replaces deterministic softmax fusion with Evidential Dirichlet gating and causal cross-modal attention to suppress dropped or noisy telemetry streams on UNSW-NB15 and CIC-IDS2017. While UMTF substantially improves zero-day calibration, its fixed 5-second temporal window struggles to model slow multi-day lateral movement and remains vulnerable to cross-modal spoofing conflicts.`,
+  banglaWalkthrough:
+    "এই Related Work ড্রাফটে প্রথমে মাল্টিমোডাল সাইবার-ডিটেকশন ক্ষেত্রের প্রেক্ষাপট তুলে ধরা হয়েছে, এরপর \\cite{rahman2025uncertainty} দিয়ে পেপারটির মূল পদ্ধতি (Evidential Dirichlet gating ও Causal Attention) এবং ডেটাসেট রেজাল্ট সংক্ষেপে যুক্ত করা হয়েছে, এবং শেষে ৫-সেকেন্ড উইন্ডোর সীমাবদ্ধতা দেখিয়ে আপনার নিজের গবেষণার জায়গা তৈরি করা হয়েছে। আরও ২–৩টি পেপার যোগ করে একসাথে সিলেক্ট করলে তুলনামূলক প্যারাগ্রাফ তৈরি হবে।",
+  synthesisThemes: [
+    {
+      theme: "Uncertainty-Aware Multimodal Fusion",
+      paperCiteKeys: ["rahman2025uncertainty"],
+      comparisonSummary:
+        "Uses Dirichlet evidence to down-weight noisy/missing modalities, reducing ECE by 42% compared to static softmax fusion.",
+    },
+  ],
+  suggestedGapTransition:
+    "However, existing temporal fusion detectors lack cross-modal conflict detection and long-horizon memory for multi-stage APT campaigns, motivating our proposed architecture.",
 };
