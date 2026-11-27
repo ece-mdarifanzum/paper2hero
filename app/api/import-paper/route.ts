@@ -352,7 +352,7 @@ export async function POST(req: NextRequest) {
 
     const extracted = await extractPaperFromPdfBuffer(
       pdfBuffer,
-      isLocalAIConfig(aiConfig) ? 11000 : 24000
+      isLocalAIConfig(aiConfig) ? 8500 : 24000
     );
 
     const metadataHint = knownMetadata

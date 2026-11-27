@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const extracted = await extractPaperFromPdfBuffer(
       arrayBuffer,
-      isLocalAIConfig(parsedConfig) ? 11000 : 24000
+      isLocalAIConfig(parsedConfig) ? 8500 : 24000
     );
 
     const analysis = await analyzeExtractedPaper({

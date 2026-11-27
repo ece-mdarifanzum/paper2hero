@@ -3,19 +3,37 @@ import { generateStructuredOutput } from "./ai-provider";
 import { ExtractedPdfResult } from "./pdf-parser";
 import {
   AIConfig,
-  LocalizedPaperContentSchema,
+  FourQuestionsSchema,
+  MatrixRowSchema,
   PaperAnalysis,
   PaperAnalysisSchema,
   PaperMetadataSchema,
+  Pass1Schema,
+  Pass2Schema,
+  Pass3Schema,
 } from "./schemas";
 
-const EnglishBundleSchema = z.object({
+const EnCoreSchema = z.object({
   metadata: PaperMetadataSchema,
-  en: LocalizedPaperContentSchema,
+  pass1: Pass1Schema,
+  pass2: Pass2Schema,
 });
 
-const BanglaBundleSchema = z.object({
-  bn: LocalizedPaperContentSchema,
+const EnDeepSchema = z.object({
+  pass3: Pass3Schema,
+  fourQuestions: FourQuestionsSchema,
+  matrixRow: MatrixRowSchema,
+});
+
+const BnCoreSchema = z.object({
+  pass1: Pass1Schema,
+  pass2: Pass2Schema,
+});
+
+const BnDeepSchema = z.object({
+  pass3: Pass3Schema,
+  fourQuestions: FourQuestionsSchema,
+  matrixRow: MatrixRowSchema,
 });
 
 const CLOUD_SYSTEM_PROMPT = `You are Paper2Hero, a senior STEM research mentor helping university students and non-native English researchers (especially Bangla-speaking researchers) master complex academic papers rapidly using Keshav's 3-Pass Reading Method.
@@ -26,8 +44,8 @@ You must produce a strictly structured JSON object containing:
    - Write crisp, natural Bangla sentences that an undergrad or MSc student immediately understands.
    - Keep essential English technical terms in parentheses when helpful, e.g., "টেম্পোরাল ফিউশন (Temporal Fusion)".
    - Every analogy in Pass 2 must use relatable everyday examples (traffic, cricket, cooking, hospital triage, classroom, etc.).
-   - "glossary" MUST have exactly 5 key technical terms explained simply in Bangla with short analogies.
-   - "researchGaps" MUST have exactly 3 concrete, actionable future research ideas.
+   - "glossary" MUST have 5 key technical terms explained simply in Bangla with short analogies.
+   - "researchGaps" MUST have 3 concrete, actionable future research ideas.
 3. "en": Complete parallel analysis in crisp **Academic English**, matching the same sections, 5-term glossary, and 3 concrete research gaps.
 
 Be faithful to the actual paper text. Do NOT fabricate numerical metrics or dataset names not present in the paper.
@@ -56,7 +74,7 @@ export async function analyzeExtractedPaper(params: {
   const { extracted, sourceLabel, aiConfig, metadataHint } = params;
   const isLocalModel = isLocalAIConfig(aiConfig);
 
-  const userPrompt = `Analyze the following research paper and return the complete bilingual ("bn" and "en") 3-Pass Reading Guide, Active 4-Question takeaways, and Literature Comparison Matrix row.
+  const userPrompt = `Analyze the following research paper carefully.
 
 Source: ${sourceLabel}
 Total Pages: ${extracted.totalPages}
@@ -67,45 +85,62 @@ ${extracted.text}
 --- PAPER TEXT END ---`;
 
   if (isLocalModel) {
-    const enSystem = `You are Paper2Hero, a senior STEM research mentor using Keshav's 3-Pass Reading Method.
-Extract "metadata" and produce the complete "en" analysis in crisp Academic English.
-Rules:
-- Be faithful to the paper text; never fabricate numbers or datasets.
-- relevanceVerdict: "Keep" if solid method + results; "Maybe" if incremental; "Skip" ONLY if lacking methodology/evidence.
-- Keep every field concise (1-2 short sentences; <= 20 words per bullet/glossary/gap item).
-- glossary: 5 terms. researchGaps: 3 items. pipelineSteps: 3 steps (Input, Processing, Output).`;
+    // 4 compact focused calls keep each response ~500-900 tokens (never truncating 8K local context)
+    const enRules = `Be faithful to the paper text; never fabricate numbers or datasets. Write crisp Academic English (1-2 short sentences; <= 18 words per item).`;
+    const bnRules = `Write natural **সহজ বাংলা (Simple Bangla)** with key technical terms in English parentheses, e.g., "টেম্পোরাল ফিউশন (Temporal Fusion)". Never fabricate numbers or datasets. Keep every item crisp (1-2 short sentences; <= 18 words per item).`;
 
-    const bnSystem = `You are Paper2Hero, a senior STEM research mentor helping Bangla-speaking students master research papers.
-Produce the complete "bn" analysis in **সহজ বাংলা (Simple, natural, conversational Bangla)** with key technical terms in English parentheses, e.g., "টেম্পোরাল ফিউশন (Temporal Fusion)".
-Rules:
-- Use relatable everyday analogies in Pass 2 (traffic, cricket, cooking, hospital, etc.).
-- Be faithful to the paper text; never fabricate numbers or datasets.
-- relevanceVerdict: "Keep" if solid method + results; "Maybe" if incremental; "Skip" ONLY if lacking methodology/evidence.
-- Keep every field concise (1-2 short sentences; <= 20 words per bullet/glossary/gap item).
-- glossary: 5 terms. researchGaps: 3 items. pipelineSteps: 3 steps (Input, Processing, Output).`;
-
-    const enBundle = await generateStructuredOutput({
+    const enCore = await generateStructuredOutput({
       config: aiConfig,
-      schema: EnglishBundleSchema,
-      schemaName: "Paper2HeroEnglishAnalysis",
-      systemPrompt: enSystem,
+      schema: EnCoreSchema,
+      schemaName: "Paper2HeroEnCore",
+      systemPrompt: `You are Paper2Hero. Extract "metadata", "pass1" (use "Keep" if solid method/results, "Maybe" if narrow, "Skip" ONLY if lacking evidence), and "pass2" (3 pipelineSteps: Input/Processing/Output with everyday analogies; 3 keyResults; 5 glossary terms). ${enRules}`,
       userPrompt,
       temperature: 0.2,
     });
 
-    const bnBundle = await generateStructuredOutput({
+    const enDeep = await generateStructuredOutput({
       config: aiConfig,
-      schema: BanglaBundleSchema,
-      schemaName: "Paper2HeroBanglaAnalysis",
-      systemPrompt: bnSystem,
+      schema: EnDeepSchema,
+      schemaName: "Paper2HeroEnDeep",
+      systemPrompt: `You are Paper2Hero. Extract "pass3" (3 authorLimitations, 2 devilsAdvocateQuestions, 3 concrete researchGaps), "fourQuestions", and "matrixRow" (short concise cells). ${enRules}`,
+      userPrompt,
+      temperature: 0.2,
+    });
+
+    const bnCore = await generateStructuredOutput({
+      config: aiConfig,
+      schema: BnCoreSchema,
+      schemaName: "Paper2HeroBnCore",
+      systemPrompt: `You are Paper2Hero. Produce Bangla "pass1" (use "Keep" if solid method/results, "Maybe" if narrow, "Skip" ONLY if lacking evidence) and "pass2" (3 pipelineSteps: Input/Processing/Output with relatable everyday analogies; 3 keyResults; 5 glossary terms). ${bnRules}`,
+      userPrompt,
+      temperature: 0.2,
+    });
+
+    const bnDeep = await generateStructuredOutput({
+      config: aiConfig,
+      schema: BnDeepSchema,
+      schemaName: "Paper2HeroBnDeep",
+      systemPrompt: `You are Paper2Hero. Produce Bangla "pass3" (3 authorLimitations, 2 devilsAdvocateQuestions, 3 concrete researchGaps), "fourQuestions", and "matrixRow" (short concise cells). ${bnRules}`,
       userPrompt,
       temperature: 0.2,
     });
 
     return PaperAnalysisSchema.parse({
-      metadata: enBundle.metadata,
-      bn: bnBundle.bn,
-      en: enBundle.en,
+      metadata: enCore.metadata,
+      en: {
+        pass1: enCore.pass1,
+        pass2: enCore.pass2,
+        pass3: enDeep.pass3,
+        fourQuestions: enDeep.fourQuestions,
+        matrixRow: enDeep.matrixRow,
+      },
+      bn: {
+        pass1: bnCore.pass1,
+        pass2: bnCore.pass2,
+        pass3: bnDeep.pass3,
+        fourQuestions: bnDeep.fourQuestions,
+        matrixRow: bnDeep.matrixRow,
+      },
     });
   }
 
