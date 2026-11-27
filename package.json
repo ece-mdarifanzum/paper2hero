@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "package:portable": "npm run build && powershell -ExecutionPolicy Bypass -File .\\scripts\\build-portable.ps1",
     "lint": "eslint"
   },
   "dependencies": {
