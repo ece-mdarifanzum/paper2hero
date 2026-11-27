@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Award,
   BookOpenCheck,
+  Check,
   CheckCircle2,
   Compass,
   Database,
@@ -15,10 +16,12 @@ import {
   Layers,
   Lightbulb,
   Lock,
+  Quote,
   ShieldAlert,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { getPaperBibtex } from "@/lib/bibtex";
 import { LanguageMode, SavedPaper } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
@@ -48,8 +51,15 @@ export function GuidedReaderPane({
   onGoToCodeMapper,
 }: GuidedReaderPaneProps) {
   const [activePass, setActivePass] = useState<PassTab>("pass1");
+  const [copiedBib, setCopiedBib] = useState(false);
   const localized = paper.analysis[language];
   const isBangla = language === "bn";
+
+  const handleCopyBibtex = () => {
+    navigator.clipboard.writeText(getPaperBibtex(paper));
+    setCopiedBib(true);
+    setTimeout(() => setCopiedBib(false), 1800);
+  };
 
   const verdictBadge = () => {
     const verdict = localized.pass1.relevanceVerdict;
@@ -219,6 +229,19 @@ export function GuidedReaderPane({
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleCopyBibtex}
+              title="Copy Overleaf-ready BibTeX citation"
+            >
+              {copiedBib ? (
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+              ) : (
+                <Quote className="h-3.5 w-3.5" />
+              )}
+              {copiedBib ? "Copied .bib!" : "Copy BibTeX"}
+            </Button>
             <Button
               size="sm"
               variant={paper.mastered ? "success" : "default"}

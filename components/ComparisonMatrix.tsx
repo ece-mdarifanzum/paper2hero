@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import {
   Award,
+  BookMarked,
   Check,
   Copy,
   Download,
@@ -13,6 +14,7 @@ import {
   Table2,
   Trash2,
 } from "lucide-react";
+import { downloadTextFile, generateAllBibtex } from "@/lib/bibtex";
 import {
   downloadCsvFile,
   generateCsvContent,
@@ -66,6 +68,12 @@ export function ComparisonMatrix({
     if (!papers.length) return;
     const csv = generateCsvContent(papers, language);
     downloadCsvFile("paper2hero-literature-matrix.csv", csv);
+  };
+
+  const handleDownloadBibtex = () => {
+    if (!papers.length) return;
+    const bib = generateAllBibtex(papers);
+    downloadTextFile("paper2hero-references.bib", bib);
   };
 
   return (
@@ -150,6 +158,17 @@ export function ComparisonMatrix({
           >
             <Download className="h-3.5 w-3.5" />
             Download CSV
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleDownloadBibtex}
+            disabled={papers.length === 0}
+            title="Download combined .bib file for Overleaf"
+          >
+            <BookMarked className="h-3.5 w-3.5" />
+            Download .bib
           </Button>
 
           {papers.length > 0 && (

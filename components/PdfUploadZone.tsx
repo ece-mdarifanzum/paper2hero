@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   FileText,
+  Link2,
   Loader2,
   Settings2,
   Sparkles,
@@ -23,6 +24,7 @@ export interface AnalysisErrorState {
   message: string;
   code?: string;
   hint?: string;
+  bibtex?: string;
 }
 
 interface PdfUploadZoneProps {
@@ -33,6 +35,7 @@ interface PdfUploadZoneProps {
   lmStudioModels?: string[];
   onSwitchToLmStudio?: (model: string) => void;
   onUploadFile: (file: File) => void;
+  onImportIdentifier: (identifier: string) => void;
   onCancelAnalysis: () => void;
   onTryDemo: () => void;
   onOpenSettings: () => void;
@@ -47,6 +50,7 @@ export function PdfUploadZone({
   lmStudioModels = [],
   onSwitchToLmStudio,
   onUploadFile,
+  onImportIdentifier,
   onCancelAnalysis,
   onTryDemo,
   onOpenSettings,
@@ -55,6 +59,8 @@ export function PdfUploadZone({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [copiedCmd, setCopiedCmd] = useState(false);
+  const [copiedErrBib, setCopiedErrBib] = useState(false);
+  const [identifierInput, setIdentifierInput] = useState("");
   const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
@@ -219,6 +225,63 @@ export function PdfUploadZone({
         )}
       </div>
 
+      {/* arXiv / DOI / Direct PDF URL Importer */}
+      {!isAnalyzing && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (identifierInput.trim()) {
+              onImportIdentifier(identifierInput.trim());
+            }
+          }}
+          className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-xs space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Link2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-sm font-semibold text-foreground">
+                Import directly by arXiv ID, DOI, or PDF URL
+              </span>
+            </div>
+            <Badge variant="default" className="text-[11px]">
+              Auto BibTeX + PDF Fetch
+            </Badge>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              value={identifierInput}
+              onChange={(e) => setIdentifierInput(e.target.value)}
+              placeholder="e.g. 1706.03762, https://arxiv.org/abs/2305.10601, or 10.48550/arXiv.2010.11929"
+              className="flex-1 rounded-xl border border-border bg-background px-3.5 py-2 text-sm text-foreground font-mono focus:border-indigo-500 focus:outline-none"
+            />
+            <Button type="submit" disabled={!identifierInput.trim()}>
+              <Link2 className="h-4 w-4" />
+              Fetch &amp; Analyze
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span>Quick examples:</span>
+            {[
+              { label: "arXiv:1706.03762 (Transformer)", val: "1706.03762" },
+              { label: "arXiv:2305.10601 (ToT)", val: "2305.10601" },
+              { label: "DOI: ViT (arXiv)", val: "10.48550/arXiv.2010.11929" },
+            ].map((ex) => (
+              <button
+                key={ex.val}
+                type="button"
+                onClick={() => setIdentifierInput(ex.val)}
+                className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-foreground hover:border-indigo-400 cursor-pointer"
+              >
+                {ex.label}
+              </button>
+            ))}
+          </div>
+        </form>
+      )}
+
       {/* Friendly Error Recovery Panel */}
       {error && (
         <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50/90 p-5 text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-100 space-y-3">
@@ -259,6 +322,24 @@ export function PdfUploadZone({
           )}
 
           <div className="flex flex-wrap gap-2 pt-1">
+            {error.bibtex && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  navigator.clipboard.writeText(error.bibtex!);
+                  setCopiedErrBib(true);
+                  setTimeout(() => setCopiedErrBib(false), 1800);
+                }}
+              >
+                {copiedErrBib ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copiedErrBib ? "Copied BibTeX!" : "Copy Fetched BibTeX"}
+              </Button>
+            )}
             {aiConfig.provider === "ollama" &&
               lmStudioModels.length > 0 &&
               onSwitchToLmStudio && (

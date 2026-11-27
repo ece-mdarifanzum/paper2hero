@@ -252,6 +252,7 @@ export default function HomePage() {
         fileName: file.name,
         analyzedAt: new Date().toISOString(),
         pdfUrl: localBlobUrl,
+        bibtex: data.bibtex,
         providerUsed: data.meta?.providerUsed ?? aiConfig.provider,
         modelUsed: data.meta?.modelUsed ?? aiConfig.model,
         pageCount: data.meta?.totalPages,
@@ -278,6 +279,75 @@ export default function HomePage() {
           err instanceof Error
             ? err.message
             : "Unexpected error during PDF analysis.",
+      });
+    } finally {
+      setIsAnalyzing(false);
+      analyzeAbortRef.current = null;
+    }
+  };
+
+  const handleImportIdentifier = async (identifier: string) => {
+    analyzeAbortRef.current?.abort();
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+
+    setAnalysisError(null);
+    setIsAnalyzing(true);
+
+    try {
+      const res = await fetch("/api/import-paper", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, config: aiConfig }),
+        signal: controller.signal,
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setAnalysisError({
+          message: data.error || "Failed to import paper.",
+          code: data.code,
+          hint: data.hint,
+          bibtex: data.bibtex,
+        });
+        return;
+      }
+
+      const analysis = data.analysis as PaperAnalysis;
+      const newPaper: SavedPaper = {
+        id: `paper-${Date.now()}`,
+        fileName: data.meta?.fileName || "imported-paper.pdf",
+        analyzedAt: new Date().toISOString(),
+        pdfUrl: data.meta?.pdfProxyUrl,
+        sourceUrl: data.meta?.sourceUrl,
+        arxivId: data.meta?.arxivId,
+        doi: data.meta?.doi,
+        bibtex: data.bibtex,
+        providerUsed: data.meta?.providerUsed ?? aiConfig.provider,
+        modelUsed: data.meta?.modelUsed ?? aiConfig.model,
+        pageCount: data.meta?.totalPages,
+        extractedCharCount: data.meta?.rawCharCount,
+        analysis,
+        userFourQuestions: {
+          bn: { ...analysis.bn.fourQuestions },
+          en: { ...analysis.en.fourQuestions },
+        },
+        mastered: false,
+      };
+
+      setSavedPapers((prev) => [newPaper, ...prev]);
+      setActivePaperId(newPaper.id);
+      setActiveView("reader");
+      setShowUploadScreen(false);
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return;
+      }
+      setAnalysisError({
+        message:
+          err instanceof Error
+            ? err.message
+            : "Unexpected error importing paper.",
       });
     } finally {
       setIsAnalyzing(false);
@@ -421,6 +491,7 @@ export default function HomePage() {
                 lmStudioModels={lmStudioModels}
                 onSwitchToLmStudio={handleSwitchToLmStudio}
                 onUploadFile={handleUploadPdf}
+                onImportIdentifier={handleImportIdentifier}
                 onCancelAnalysis={handleCancelAnalysis}
                 onTryDemo={handleTryDemo}
                 onOpenSettings={() => setSettingsOpen(true)}

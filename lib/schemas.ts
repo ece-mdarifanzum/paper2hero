@@ -146,6 +146,10 @@ export interface SavedPaper {
   analyzedAt: string;
   isDemo?: boolean;
   pdfUrl?: string;
+  sourceUrl?: string;
+  arxivId?: string;
+  doi?: string;
+  bibtex?: string;
   providerUsed: string;
   modelUsed: string;
   pageCount?: number;
